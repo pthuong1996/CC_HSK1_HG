@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Ôn Tập HSK 1</title>
+    <style>
+        body { font-family: sans-serif; background: #f5f7fa; padding: 20px; display: flex; justify-content: center; }
+        .box { background: white; padding: 30px; border-radius: 12px; width: 100%; max-width: 500px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .hz { font-size: 72px; font-weight: bold; color: #333; margin: 20px 0; cursor: pointer; }
+        .hz:hover { color: #4a90e2; }
+        .py { font-size: 24px; color: #7f8c8d; height: 30px; }
+        input { width: 90%; padding: 12px; font-size: 16px; margin-bottom: 15px; text-align: center; }
+        button { width: 95%; padding: 12px; font-size: 16px; background: #4a90e2; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .res { margin-top: 15px; padding: 15px; border-radius: 6px; display: none; text-align: left; line-height: 1.6; }
+        .ok { background: #e8f8f5; color: #1e8449; border-left: 5px solid #2ecc71; }
+        .no { background: #fdedec; color: #b03a2e; border-left: 5px solid #e74c3c; }
+        .ex { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e0; font-size: 18px; font-weight: bold; color: #2d3748; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <div style="display:flex; justify-content:space-between; font-weight:bold; background:#edf2f7; padding:8px; border-radius:6px;">
+        <div>Còn lại: <span id="rem">0</span></div>
+        <div>Đã thuộc: <span id="cor" style="color:#2ecc71">0</span></div>
+    </div>
+    <div class="hz" id="ch" onclick="sp(this.innerText)">-</div>
+    <div style="font-size:12px; color:#a0aec0; margin-bottom:15px;">🔊 Bấm vào chữ Hán để nghe phát âm</div>
+    <div class="py" id="pi"></div>
+    <input type="text" id="ans" placeholder="Nhập ý nghĩa Tiếng Việt...">
+    <button id="btn" onclick="go()">Kiểm tra (Enter)</button>
+    <div id="msg" class="res"></div>
+</div>
+<script>
+    const data = [
+        {"h": "爱", "p": "ài", "v": "yêu, thích", "e": "我爱我的家。", "ev": "Tôi yêu gia đình của tôi."},
+        {"h": "爱好", "p": "àihào", "v": "sở thích", "e": "我的爱好是读书。", "ev": "Sở thích của tôi là đọc sách."},
+        {"h": "八", "p": "bā", "v": "số 8", "e": "这里有八个苹果。", "ev": "Ở đây có 8 quả táo."},
+        {"h": "爸爸", "p": "bàba", "v": "bố, ba, cha", "e": "我爸爸工作很忙。", "ev": "Bố tôi công việc rất bận."},
+        {"h": "吧", "p": "ba", "v": "nào, nhé, chứ, đi", "e": "我们一起去吃饭吧！", "ev": "Chúng ta cùng đi ăn cơm đi!"},
+        {"h": "白", "p": "bái", "v": "trắng", "e": "她穿着白色的衣服。", "ev": "Cô ấy đang mặc quần áo màu trắng."},
+        {"h": "白天", "p": "báitiān", "v": "ban ngày", "e": "他白天工作，晚上学习。", "ev": "Anh ấy làm việc ban ngày, học bài buổi tối."},
+        {"h": "百", "p": "bǎi", "v": "một trăm", "e": "借我一百块钱。", "ev": "Cho tôi mượn một trăm tệ."},
+        {"h": "班", "p": "bān", "v": "lớp", "e": "我们在一个班学习。", "ev": "Chúng tôi học chung một lớp."},
+        {"h": "半", "p": "bàn", "v": "một nửa", "e": "现在是几点半？", "ev": "Bây giờ là mấy giờ rưỡi?"},
+        {"h": "帮", "p": "bāng", "v": "giúp đỡ", "e": "你能帮 me 一下吗？", "ev": "Bạn có thể giúp tôi một chút không?"},
+        {"h": "帮忙", "p": "bāng//máng", "v": "giúp đỡ", "e": "谢谢你的帮忙！", "ev": "Cảm ơn sự giúp đỡ của bạn!"},
+        {"h": "包", "p": "bāo", "v": "bao, cái túi, gói, bọc", "e": "桌子上有一个包。", "ev": "Trên bàn có một cái túi."},
+        {"h": "包子", "p": "bāozi", "v": "bánh bao", "e": "那只包子很小。", "ev": "Cái bánh bao kia rất nhỏ."},
+        {"h": "杯", "p": "bēi", "v": "cốc, ly", "e": "给我一杯茶。", "ev": "Cho tôi một ly trà."},
+        {"h": "杯子", "p": "bēizi", "v": "cốc, chén, ly", "e": "这个杯子很漂亮。", "ev": "Cái cốc này rất đẹp."},
+        {"h": "北京", "p": "Běijīng", "v": "Bắc Kinh", "e": "我想去北京旅游。", "ev": "Tôi muốn đi Bắc Kinh du lịch."},
+        {"h": "本", "p": "běn", "v": "cuốn, quyển, tập", "e": "这里有一本书。", "ev": "Ở đây có một cuốn sách."},
+        {"h": "本子", "p": "běn zi", "v": "vở, cuốn vở", "e": "这是我的新本子。", "ev": "Đây là cuốn vở mới của tôi."},
+        {"h": "比", "p": "bǐ", "v": "so, so với", "e": "今天比昨天热。", "ev": "Hôm nay nóng hơn hôm qua."},
+        {"h": "别", "p": "bié", "v": "đừng, không được", "e": "你别去那里了。", "ev": "Bạn đừng đến đó nữa."},
+        {"h": "别的", "p": "biéde", "v": "cái khác", "e": "你想买别的吗？", "ev": "Bạn muốn mua cái khác không?"},
+        {"h": "别人", "p": "bié·rén", "v": "người khác, người ta", "e": "我们要多帮助别人。", "ev": "Chúng ta phải giúp đỡ người khác nhiều hơn."},
+        {"h": "病", "p": "bìng", "v": "bệnh", "e": "他得了什么病？", "ev": "Anh ấy bị bệnh gì thế?"},
+        {"h": "病人", "p": "bìngrén", "v": "bệnh nhân", "e": "医院里有很多病人。", "ev": "Trong bệnh viện có rất nhiều bệnh nhân."},
+        {"h": "不对", "p": "búduì", "v": "không đúng", "e": "你说得不对。", "ev": "Bạn nói không đúng rồi."},
+        {"h": "不客气", "p": "bú kèqi", "v": "không có gì", "e": "谢谢你！不客气。", "ev": "Cảm ơn bạn! Không có gì."},
+        {"h": "不用", "p": "búyòng", "v": "không cần", "e": "你不用去了。", "ev": "Bạn không cần đi nữa đâu."},
+        {"h": "不", "p": "bù", "v": "không", "e": "我不认识他。", "ev": "Tôi không quen biết anh ấy."},
+        {"h": "菜", "p": "cài", "v": "đồ ăn, món ăn", "e": "你喜欢吃什么菜？", "ev": "Bạn thích ăn món ăn gì?"},
+        {"h": "茶", "p": "chá", "v": "trà", "e": "你想喝茶吗？", "ev": "Bạn muốn uống trà không?"},
+        {"h": "常常", "p": "chángcháng", "v": "thường thường", "e": "我们常常 jiànmiàn。", "ev": "Chúng tôi thường thường gặp mặt."},
+        {"h": "吃", "p": "chī", "v": "ăn", "e": "你吃午饭了吗？", "ev": "Bạn ăn cơm trưa chưa?"},
+        {"h": "大", "p": "dà", "v": "to, lớn", "e": "这个医院很大。", "ev": "Bệnh viện này rất lớn."},
+        {"h": "电脑", "p": "diànnǎo", "v": "máy tính", "e": "我有一台新电脑。", "ev": "Tôi có một chiếc máy tính mới."},
+        {"h": "东西", "p": "dōngxi", "v": "đồ đạc, đồ, vật", "e": "你想买什么东西？", "ev": "Bạn muốn mua đồ đạc gì?"},
+        {"h": "汉语", "p": "Hànyǔ", "v": "tiếng trung", "e": "我觉得汉语不难。", "ev": "Tôi cảm thấy tiếng Trung không khó."},
+        {"h": "老师", "p": "lǎoshī", "v": "thầy, cô giáo", "e": "他是我们的汉语老师。", "ev": "Thầy ấy là giáo viên tiếng Trung của chúng tôi."},
+        {"h": "喜欢", "p": "xǐhuān", "v": "thích", "e": "我喜欢学中文。", "ev": "Tôi thích học tiếng Trung."},
+        {"h": "谢谢", "p": "xièxie", "v": "cảm ơn", "e": "谢谢你的帮助！", "ev": "Cảm ơn sự giúp đỡ của bạn!"}
+    ];
+
+    let q = [], cc = 0, stat = false;
+
+    function sp(t) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            let c = t.replace(/[a-zA-Zà-ỹÀ-Ỹ0-9\s\,\.\?\!\:\(\)\/\|｜·\/\/]/g, '');
+            if(c.trim() === "") c = t;
+            let u = new SpeechSynthesisUtterance(c);
+            u.lang = 'zh-CN'; u.rate = 0.85;
+            window.speechSynthesis.speak(u);
+        }
+    }
+
+    function init() {
+        let s = [...data].sort(() => Math.random() - 0.5);
+        q = s.map(i => ({ ...i, w: 0 }));
+        cc = 0;
+        document.getElementById('cor').innerText = cc;
+        show();
+    }
+
+    function show() {
+        stat = false;
+        document.getElementById('rem').innerText = q.length;
+        let c = q[0];
+        document.getElementById('ch').innerText = c.h;
+        document.getElementById('pi').innerText = "";
+        document.getElementById('ans').value = "";
+        document.getElementById('ans').disabled = false;
+        document.getElementById('msg').style.display = "none";
+        document.getElementById('btn').innerText = "Kiểm tra (Enter)";
+        document.getElementById('ans').focus();
+    }
+
+    function go() {
+        if (!stat) {
+            stat = true;
+            let u = document.getElementById('ans').value.trim().toLowerCase();
+            let c = q[0];
+            document.getElementById('pi').innerText = c.p;
+            document.getElementById('ans').disabled = true;
+
+            let ok = false;
+            let k = c.v.toLowerCase().replace(/,/g, ' ').split(' ');
+            if(u !== "") { ok = k.some(i => i.length > 0 && u.includes(i)); }
+
+            let m = document.getElementById('msg');
+            m.className = "res " + (ok ? "ok" : "no");
+            m.innerHTML = (ok ? `<b>✓ Đúng rồi!</b><br>` : `<b>✗ Chưa chính xác!</b> (Lặp lại 2 lần nữa)<br>`) + 
+                `Nghĩa chuẩn: <b>${c.v}</b><br>` +
+                `<div class="ex" onclick="sp(this.innerText)">${c.e}</div>` +
+                `<div style="font-size:11px; color:#a0aec0;">🔊 Bấm vào câu trên để nghe phát âm mẫu</div>` +
+                `<div style="color:#555; font-size:14px; margin-top:3px;">${c.ev}</div>`;
+            m.style.display = "block";
+
+            sp(c.h);
+
+            if (ok) {
+                if (c.w > 0) { c.w--; let x = q.shift(); if (x.w > 0) q.push(x); } 
+                else { q.shift(); cc++; document.getElementById('cor').innerText = cc; }
+            } else {
+                c.w = 2; let x = q.shift(); q.push(x);
+            }
+            document.getElementById('btn').innerText = "Tiếp theo (Enter) ➔";
+        } else {
+            if(q.length === 0) {
+                alert("🎉 Chúc mừng bạn đã hoàn thành bài học!");
+                init();
+            } else {
+                show();
+            }
+        }
+    }
+
+    document.getElementById('ans').addEventListener('keypress', function (e) { if (e.key === 'Enter') go(); });
+    window.onload = init;
+</script>
+</body>
+</html>
